@@ -1,0 +1,99 @@
+{
+  "source": "examples/test_struct.f90",
+  "lines": 6,
+  "statements": 6,
+  "units": [
+    {
+      "kind": "program",
+      "name": "main",
+      "line": 1,
+      "end-line": 6,
+      "body": {
+        "type": "compound-statement",
+        "statements": [
+          {
+            "type": "variables-declaration",
+            "global": false,
+            "static": false,
+            "const": false,
+            "declarators": [
+              {
+                "type": "declarator",
+                "variable-type": "type(point)",
+                "variable-name": "p",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              }
+            ]
+          },
+          {
+            "type": "variables-declaration",
+            "global": false,
+            "static": false,
+            "const": false,
+            "declarators": [
+              {
+                "type": "declarator",
+                "variable-type": "integer",
+                "variable-name": "x",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              }
+            ]
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "x",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "component-reference",
+              "object": {
+                "type": "variable-reference",
+                "variable-name": "p",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              },
+              "field": "x"
+            }
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "component-reference",
+              "object": {
+                "type": "variable-reference",
+                "variable-name": "p",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              },
+              "field": "y"
+            },
+            "expression": {
+              "type": "sum",
+              "result-type": "",
+              "left": {
+                "type": "variable-reference",
+                "variable-name": "x",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              },
+              "right": {
+                "type": "literal-constant",
+                "constant-type": "integer",
+                "constant-value": "1"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "source": "examples/test_io.f90",
+  "lines": 6,
+  "statements": 6,
+  "units": [
+    {
+      "kind": "program",
+      "name": "main",
+      "line": 1,
+      "end-line": 6,
+      "body": {
+        "type": "compound-statement",
+        "statements": [
+          {
+            "type": "variables-declaration",
+            "global": false,
+            "static": false,
+            "const": false,
+            "declarators": [
+              {
+                "type": "declarator",
+                "variable-type": "integer",
+                "variable-name": "x",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              }
+            ]
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "x",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "literal-constant",
+              "constant-type": "integer",
+              "constant-value": "42"
+            }
+          },
+          {
+            "type": "io-statement",
+            "io-type": "print",
+            "detail": "print *, \"Hello\", x"
+          },
+          {
+            "type": "io-statement",
+            "io-type": "write",
+            "detail": "write(*,*) x + 1"
+          }
+        ]
+      }
+    }
+  ]
+}
