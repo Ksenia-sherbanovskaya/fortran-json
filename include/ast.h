@@ -98,12 +98,14 @@ struct conditional_statement : ast_node {
 //функции
 struct function_call : ast_node {
     std::string f_name;
+    std::string result_type;
     std::vector<std::shared_ptr<ast_node>> arguments;
 
     Json json() const override {
         Json j = Json::O();
         j.add_str("type", Json::S("function-call"));
         j.add_str("function-name", Json::S(f_name));   
+        j.add_str("result-type", Json::S(result_type));
         Json args_arr = Json::A();
         for (const auto& arg : arguments) {
             args_arr.add_arr(arg ? arg->json() : Json::O());
@@ -387,6 +389,104 @@ struct io_statement : ast_node {
         j.add_str("type", Json::S("io-statement"));
         j.add_str("io-type", Json::S(io_type));
         j.add_str("detail", Json::S(detail));
+        return j;
+    }
+};
+
+struct type_cast : ast_node {
+    std::string result_type;
+    ExprPtr argument;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("type-cast"));
+        j.add_str("result-type", Json::S(result_type));
+        j.add_str("argument", argument ? argument->json() : Json::O());
+        return j;
+    }
+};
+
+struct label_node : ast_node {
+    std::string label_name;
+    ExprPtr statement;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("label"));
+        j.add_str("label-name", Json::S(label_name));
+        j.add_str("statement", statement ? statement->json() : Json::O());
+        return j;
+    }
+};
+
+struct struct_type : ast_node {
+    std::string name;
+    std::vector<ExprPtr> base_structs, fields, methods, friends;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("struct-type"));
+        j.add_str("name", Json::S(name));
+        auto arr = [](const std::vector<ExprPtr>& v) {
+            Json a = Json::A();
+            for (const auto& x : v) a.add_arr(x ? x->json() : Json::O());
+            return a;
+        };
+        j.add_str("base-structs", arr(base_structs));
+        j.add_str("fields", arr(fields));
+        j.add_str("methods", arr(methods));
+        j.add_str("friends", arr(friends));
+        return j;
+    }
+};
+
+struct dynamic_alloc : ast_node {
+    bool array_flag = false;
+    ExprPtr address_hint;
+    std::string element_type;
+    std::string variable_type;
+    ExprPtr amount_of_elements;
+    std::string constructor_name;
+    std::vector<ExprPtr> constructor_arguments;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("dynamic-memory-allocation"));
+        j.add_str("array-flag", Json::B(array_flag));
+        j.add_str("address-hint", address_hint ? address_hint->json() : Json::O());
+        if (array_flag) {
+            j.add_str("element-type", Json::S(element_type));
+            j.add_str("amount-of-elements", amount_of_elements ? amount_of_elements->json() : Json::O());
+        } else {
+            j.add_str("variable-type", Json::S(variable_type));
+        }
+        j.add_str("constructor-name", Json::S(constructor_name));
+        Json args = Json::A();
+        for (const auto& a : constructor_arguments) args.add_arr(a ? a->json() : Json::O());
+        j.add_str("constructor-arguments", args);
+        return j;
+    }
+};
+
+struct dynamic_dealloc : ast_node {
+    bool array_flag = false;
+    std::string element_type;
+    std::string variable_type;
+    ExprPtr amount_of_elements;
+    ExprPtr pointer;
+    std::string destructor_name;
+    std::vector<ExprPtr> destructor_arguments;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("dynamic-memory-deallocation"));
+        j.add_str("array-flag", Json::B(array_flag));
+        if (array_flag) {
+            j.add_str("element-type", Json::S(element_type));
+            j.add_str("amount-of-elements", amount_of_elements ? amount_of_elements->json() : Json::O());
+            j.add_str("pointer", pointer ? pointer->json() : Json::O());
+        } else {
+            j.add_str("variable-type", Json::S(variable_type));
+        }
+        j.add_str("destructor-name", Json::S(destructor_name));
+        Json args = Json::A();
+        for (const auto& a : destructor_arguments) args.add_arr(a ? a->json() : Json::O());
+        j.add_str("destructor-arguments", args);
         return j;
     }
 };

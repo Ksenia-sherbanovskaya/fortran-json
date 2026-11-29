@@ -38,12 +38,15 @@ private:
     void closeConstruct(const std::string& want, int line);
     void pushSelectNode(const std::string& detail, int line);
     void pushLoopNode(const std::string& kind, const std::string& detail, int line);
-    void closeLabeledDo(const std::string& label, int line);
+    bool closeLabeledDo(const std::string& label, int line);
     void parseHeaderTail(scope* sc, const std::string& low, const std::string& orig, size_t p);
     bool validPrefix(const std::string& prefix, std::vector<std::string>& attrs, std::string& typeText);
     bool tryTypeDef(const norm& n, std::string& name, std::vector<std::string>& attrs);
     void process(norm n, int line, std::string label, bool nested);
     void emit(ExprPtr st);
+    std::string pendingLabel;
+    std::set<std::string> collectArrays();
+
 };
 
 
@@ -51,6 +54,7 @@ private:
 struct ExprParser {
     std::string src;
     size_t pos = 0;
+    std::set<std::string> idx_names;
     explicit ExprParser(const std::string& s) : src(stripComment(s)) {}
         ExprPtr parseExpr() {
         auto e = parseBinary(0);
@@ -331,31 +335,47 @@ private:
         return args;
     }
 
-        ExprPtr parseNameOrCall() {
+    ExprPtr parseNameOrCallBase() {
         size_t st = pos;
         while (pos < src.size() && (isalnum((unsigned char)src[pos]) || src[pos] == '_')) ++pos;
         std::string name = src.substr(st, pos - st);
 
-        ExprPtr node;
         if (cur() == '(') {
             ++pos;
             auto args = parseArgs();
+            if (idx_names.count(name)) {
+                auto ix = std::make_shared<index_node>();
+                auto var = std::make_shared<variable_ref>();
+                var->variable_name = name;
+                var->usage = "rvalue";
+                ix->array_expression = var;
+                ix->indices = args;
+                return ix;
+            }
+            if (name == "int" || name == "real" || name == "dble" ||
+                name == "cmplx" || name == "logical" || name == "char") {
+                auto tc = std::make_shared<type_cast>();
+                tc->result_type = name;
+                if (!args.empty()) tc->argument = args[0];
+                return tc;
+            }
             auto call = std::make_shared<function_call>();
             call->f_name = name;
             call->arguments = args;
-            node = call;
-        } else {
-            auto var = std::make_shared<variable_ref>();
-            var->variable_name = name;
-            var->usage = "rvalue";
-            node = var;
+            return call;
         }
+        auto var = std::make_shared<variable_ref>();
+        var->variable_name = name;
+        var->usage = "rvalue";
+        return var;
+    }
 
-        
+    ExprPtr parseNameOrCall() {
+        auto node = parseNameOrCallBase();
         while (true) {
             skipWs();
             if (pos < src.size() && src[pos] == '%') {
-                ++pos; // съедаем %
+                ++pos;
                 skipWs();
                 size_t f_st = pos;
                 while (pos < src.size() && (isalnum((unsigned char)src[pos]) || src[pos] == '_')) ++pos;
@@ -369,7 +389,6 @@ private:
                 break;
             }
         }
-
         return node;
     }
 };

@@ -173,11 +173,16 @@ void Parser::run(const std::vector<oneOperation>& stmts) {
 }
 // emit 
 void Parser::emit(ExprPtr st){
-        if (!st)return;
-        if (cur->blocks.empty()){
-        cur->blocks.push_back(cur->body);
-        }
-        cur->blocks.back()->statements.push_back(std::move(st));
+    if (!st) return;
+    if (!pendingLabel.empty()) {
+        auto ln = std::make_shared<label_node>();
+        ln->label_name = pendingLabel;
+        ln->statement = st;
+        pendingLabel.clear();
+        st = ln;
+    }
+    if (cur->blocks.empty()) cur->blocks.push_back(cur->body);
+    cur->blocks.back()->statements.push_back(std::move(st));
 }
 //  Вспомогательные методы
 void Parser::warn(int line, const std::string& msg) {
@@ -263,6 +268,7 @@ void Parser::pushLoopNode(const std::string& kind, const std::string& detail, in
     if (kind == "do_while") {
         try {
             ExprParser ep(detail);
+            ep.idx_names = collectArrays();
             loop->begin_condition = ep.parseExpr();
         } catch (...) {
             warn(line, "не удалось разобрать условие цикла: " + detail);
@@ -273,6 +279,7 @@ void Parser::pushLoopNode(const std::string& kind, const std::string& detail, in
             if (eq != std::string::npos) {
                 try {
                     ExprParser ep_idx(trim(detail.substr(0, eq)));
+
                     loop->loop_index = ep_idx.parseExpr();
                 } catch (...) {}
                 std::string rest = trim(detail.substr(eq + 1));
@@ -280,18 +287,21 @@ void Parser::pushLoopNode(const std::string& kind, const std::string& detail, in
                 if (parts.size() >= 1) {
                     try {
                         ExprParser ep(trim(rest.substr(parts[0].first, parts[0].second - parts[0].first)));
+                                    ep.idx_names = collectArrays();
                         loop->loop_initialization = ep.parseExpr();
                     } catch (...) {}
                 }
                 if (parts.size() >= 2) {
                     try {
                         ExprParser ep(trim(rest.substr(parts[1].first, parts[1].second - parts[1].first)));
+                        ep.idx_names = collectArrays();
                         loop->end_condition = ep.parseExpr();
                     } catch (...) {}
                 }
                 if (parts.size() >= 3) {
                     try {
                         ExprParser ep(trim(rest.substr(parts[2].first, parts[2].second - parts[2].first)));
+                        ep.idx_names = collectArrays();
                         loop->loop_pass_to_next_iteration = ep.parseExpr();
                     } catch (...) {}
                 }
@@ -310,6 +320,7 @@ void Parser::pushSelectNode(const std::string& detail, int line) {
     auto ch = std::make_shared<choose_statement>();
     try {
         ExprParser ep(detail);
+        ep.idx_names = collectArrays();
         ch->expression_to_analyze = ep.parseExpr();
     } catch (...) {
         warn(line, "не удалось разобрать SELECT: " + detail);
@@ -347,7 +358,9 @@ void Parser::pushConstruct(const std::string& kind,
         try {
             auto cs = std::make_shared<conditional_statement>();
             ExprParser ep(detail);
+            ep.idx_names = collectArrays();
             cs->condition = ep.parseExpr();
+            ep.idx_names = collectArrays();
             cs->if_true = std::make_shared<compound_statement>();
             cs->if_false = std::make_shared<compound_statement>();
 
@@ -399,7 +412,8 @@ void Parser::closeConstruct(const std::string& want, int line) {
     }
 }
 
-void Parser::closeLabeledDo(const std::string& label, int line) {
+bool Parser::closeLabeledDo(const std::string& label, int line) {
+    bool closed = false;
     while (!cur->cstack.empty()) {
         construct& c = cur->constructs[cur->cstack.back()];
         if (c.kind.rfind("do", 0) == 0 && c.label == label) {
@@ -407,10 +421,12 @@ void Parser::closeLabeledDo(const std::string& label, int line) {
             cur->cstack.pop_back();
             if (!cur->blocks.empty())    cur->blocks.pop_back();
             if (!cur->bodyStack.empty()) cur->bodyStack.pop_back();
+            closed = true;
         } else {
             break;
         }
     }
+    return closed;
 }
 
 void Parser::parseHeaderTail(scope* sc, const std::string& low,
@@ -524,8 +540,20 @@ bool Parser::tryTypeDef(const norm& n, std::string& name, std::vector<std::strin
     return !name.empty() && name != "is" && name != "default";
 }
 
+std::set<std::string> Parser::collectArrays() {
+    std::set<std::string> arrays;
+    for (const auto& dd : cur->decls) {
+        for (const auto& en : dd.ents) {
+            if (!en.dims.empty()) {
+                arrays.insert(en.name);
+            }
+        }
+    }
+    return arrays;
+}
 
 void Parser::process(norm n, int line, std::string label, bool nested) {
+    label = trim(label);
     if (n.low.empty()) return;
 
     if (label.empty() && !nested &&
@@ -543,8 +571,12 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
     if (n.low.empty()) return;
 
     if (!label.empty() && cur != &root) {
-        closeLabeledDo(label, line);
+        bool closed = closeLabeledDo(label, line);
+        if (!closed) {
+            pendingLabel = label;
+        }
     }
+   
 
     std::string cname;
     {
@@ -622,8 +654,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
     if (s.find("function ") != std::string::npos &&
         !isAassignment(s) &&
         std::regex_search(s, m, rx::reFunc)) {
-        std::string prefix =
-            s.substr(0, m.position(1) + m.length(1));
+        std::string prefix = s.substr(0, m.position(1) + m.length(1));
         std::vector<std::string> attrs;
         std::string tt;
         if (validPrefix(prefix, attrs, tt)) {
@@ -632,6 +663,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
             sc->prefixAttrs = attrs;
             sc->resultType = tt;
             parseHeaderTail(sc, s, o, pos);
+            if (sc->declNode) sc->declNode->result_type = tt;
             return;
         }
     }
@@ -717,6 +749,10 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
         if (!inSelType && tryTypeDef(n, tn, ta)) {
             scope* sc = beginScope("type", tn, line);
             sc->prefixAttrs = ta;
+            auto st = std::make_shared<struct_type>();
+            st->name = tn;
+            if (cur->declNode) cur->declNode->type_section.add_arr(st->json());
+            else emit(st);
             return;
         }
     }
@@ -1004,6 +1040,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
                     auto cs = std::make_shared<conditional_statement>();
                     try { 
                         ExprParser ep(cond); 
+                        ep.idx_names = collectArrays();
                         cs->condition = ep.parseExpr(); 
                     } catch (...) {}
                     auto t = std::make_shared<compound_statement>();
@@ -1022,6 +1059,36 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
     if (std::regex_search(s, rx::reElseIf)) {
         cur->ctrl["else_if"]++;
         cur->decisions++;
+        if (!cur->cstack.empty()) {
+            auto& c = cur->constructs[cur->cstack.back()];
+            if (c.kind == "if" && c.node) {
+                auto parent_if = std::dynamic_pointer_cast<conditional_statement>(c.node);
+                if (parent_if) {
+                    auto new_if = std::make_shared<conditional_statement>();
+                    size_t p = s.find("if");
+                    if (p != std::string::npos) {
+                        size_t op = s.find('(', p);
+                        size_t cl = (op != std::string::npos) ? closing_parentheses(s, op) : std::string::npos;
+                        if (cl != std::string::npos) {
+                            std::string cond = trim(o.substr(op + 1, cl - op - 1));
+                            try { 
+                                ExprParser ep(cond); 
+                                ep.idx_names = collectArrays();
+                                new_if->condition = ep.parseExpr(); 
+                            } catch (...) {}
+                        }
+                    }
+                    new_if->if_true = std::make_shared<compound_statement>();
+                    new_if->if_false = std::make_shared<compound_statement>();
+                    
+                    parent_if->if_false = new_if;
+                    
+                    if (!cur->blocks.empty()) cur->blocks.pop_back();
+                    cur->blocks.push_back(std::dynamic_pointer_cast<compound_statement>(new_if->if_true));
+                    c.node = new_if;
+                }
+            }
+        }
         return;
     }
     
@@ -1155,6 +1222,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
         try {
             std::string callText = trim(o.substr(4));
             ExprParser ep(callText);
+            ep.idx_names = collectArrays();
             auto node = ep.parseExpr();
             if (auto fc = std::dynamic_pointer_cast<function_call>(node)) {
                 emit(fc);
@@ -1220,16 +1288,19 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
                 ast->assignment_kind = akind;
                 ast->assignment_type = "";
 
+                std::set<std::string> arrays = collectArrays();
                 ExprParser ep_lhs(lhs);
+                ep_lhs.idx_names = arrays;
                 auto var_node = ep_lhs.parseExpr();
+
                 if (auto vr = std::dynamic_pointer_cast<variable_ref>(var_node)) {
                     vr->usage = "lvalue";
                     ast->variable = vr;
                 } else if (var_node) {
                     ast->variable = var_node;
                 }
-
                 ExprParser ep_rhs(rhs);
+                ep_rhs.idx_names = arrays; 
                 ast->expression = ep_rhs.parseExpr();
 
                 emit(ast);
@@ -1251,6 +1322,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
         if (!rest.empty()) {
             try {
                 ExprParser ep(rest);
+                ep.idx_names = collectArrays();
                 r->expression = ep.parseExpr();
             } catch (...) {
                 warn(line, "не удалось разобрать RETURN: " + s);
@@ -1312,13 +1384,19 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
         wl++;
     std::string w = s.substr(0, wl);
 
-        if (ioW.count(w)) {
+     if (ioW.count(w)) {
         auto io = std::make_shared<io_statement>();
-        io->io_type = w; 
+        io->io_type = w;
         io->detail = trim(o); 
         emit(io);
         cur->counts["io"]++;
-    } else if (memW.count(w)) {
+    } else if (s.rfind("allocate", 0) == 0 && (s.size() == 8 || s[8] == ' ' || s[8] == '(')) {
+        auto da = std::make_shared<dynamic_alloc>();
+        da->array_flag = (s.find('(') != std::string::npos);
+        emit(da); cur->counts["memory"]++;
+    } else if (s.rfind("deallocate", 0) == 0 && (s.size() == 10 || s[10] == ' ' || s[10] == '(')) {
+        auto dd = std::make_shared<dynamic_dealloc>();
+        emit(dd); cur->counts["memory"]++;
 
     } else if (memW.count(w)) {
         cur->counts["memory"]++;
@@ -1327,6 +1405,7 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
     } else {
         try {
             ExprParser ep(o);
+            ep.idx_names = collectArrays();
             auto node = ep.parseExpr();
             if (node) {
                 auto es = std::make_shared<expression_statement>();

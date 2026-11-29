@@ -152,6 +152,7 @@
           {
             "type": "function-call",
             "function-name": "print_result",
+            "result-type": "",
             "arguments": [
               {
                 "type": "variable-reference",
