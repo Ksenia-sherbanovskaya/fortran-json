@@ -1,0 +1,167 @@
+{
+  "source": "examples/test.f90",
+  "lines": 12,
+  "statements": 12,
+  "units": [
+    {
+      "kind": "program",
+      "name": "main",
+      "line": 1,
+      "end-line": 12,
+      "body": {
+        "type": "compound-statement",
+        "statements": [
+          {
+            "type": "variables-declaration",
+            "global": false,
+            "static": false,
+            "const": false,
+            "declarators": [
+              {
+                "type": "declarator",
+                "variable-type": "integer",
+                "variable-name": "i",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              },
+              {
+                "type": "declarator",
+                "variable-type": "integer",
+                "variable-name": "s",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              }
+            ]
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "s",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "literal-constant",
+              "constant-type": "integer",
+              "constant-value": "0"
+            }
+          },
+          {
+            "type": "loop-statement",
+            "begin-condition": {},
+            "end-condition": {
+              "type": "literal-constant",
+              "constant-type": "integer",
+              "constant-value": "10"
+            },
+            "loop-index": {
+              "type": "variable-reference",
+              "variable-name": "i",
+              "variable-type": "",
+              "variable-usage": "rvalue"
+            },
+            "loop-initialization": {
+              "type": "literal-constant",
+              "constant-type": "integer",
+              "constant-value": "1"
+            },
+            "loop-pass-to-next-iteration": {},
+            "loop-body": {
+              "type": "compound-statement",
+              "statements": [
+                {
+                  "type": "assignment",
+                  "assignment-type": "",
+                  "variable": {
+                    "type": "variable-reference",
+                    "variable-name": "s",
+                    "variable-type": "",
+                    "variable-usage": "lvalue"
+                  },
+                  "expression": {
+                    "type": "sum",
+                    "result-type": "",
+                    "left": {
+                      "type": "variable-reference",
+                      "variable-name": "s",
+                      "variable-type": "",
+                      "variable-usage": "rvalue"
+                    },
+                    "right": {
+                      "type": "variable-reference",
+                      "variable-name": "i",
+                      "variable-type": "",
+                      "variable-usage": "rvalue"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "type": "conditional-statement",
+            "condition": {
+              "type": "greater",
+              "result-type": "boolean",
+              "left": {
+                "type": "variable-reference",
+                "variable-name": "s",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              },
+              "right": {
+                "type": "literal-constant",
+                "constant-type": "integer",
+                "constant-value": "20"
+              }
+            },
+            "if-true": {
+              "type": "compound-statement",
+              "statements": [
+                {
+                  "type": "assignment",
+                  "assignment-type": "",
+                  "variable": {
+                    "type": "variable-reference",
+                    "variable-name": "s",
+                    "variable-type": "",
+                    "variable-usage": "lvalue"
+                  },
+                  "expression": {
+                    "type": "literal-constant",
+                    "constant-type": "integer",
+                    "constant-value": "100"
+                  }
+                }
+              ]
+            },
+            "if-false": {
+              "type": "compound-statement",
+              "statements": [
+                {
+                  "type": "assignment",
+                  "assignment-type": "",
+                  "variable": {
+                    "type": "variable-reference",
+                    "variable-name": "s",
+                    "variable-type": "",
+                    "variable-usage": "lvalue"
+                  },
+                  "expression": {
+                    "type": "literal-constant",
+                    "constant-type": "integer",
+                    "constant-value": "0"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

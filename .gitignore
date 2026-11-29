@@ -1,0 +1,3 @@
+fortran2json
+*.o
+.vscode/
