@@ -1305,8 +1305,14 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
         wl++;
     std::string w = s.substr(0, wl);
 
-    if (ioW.count(w)) {
+        if (ioW.count(w)) {
+        auto io = std::make_shared<io_statement>();
+        io->io_type = w; 
+        io->detail = trim(o); 
+        emit(io);
         cur->counts["io"]++;
+    } else if (memW.count(w)) {
+
     } else if (memW.count(w)) {
         cur->counts["memory"]++;
     } else if (jumpW.count(w)) {

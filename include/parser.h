@@ -11,6 +11,7 @@
 #include<algorithm>
 #include "ast.h"
 #include<cstring>
+#include <iostream>
 
 bool parserDecl(const norm& n, decl& d);
 
@@ -51,7 +52,15 @@ struct ExprParser {
     std::string src;
     size_t pos = 0;
     explicit ExprParser(const std::string& s) : src(stripComment(s)) {}
-    ExprPtr parseExpr() { return parseBinary(0); }
+        ExprPtr parseExpr() {
+        auto e = parseBinary(0);
+        skipWs();
+        if (pos < src.size() && src[pos] != ')' && src[pos] != ']' && src[pos] != ',' && src[pos] != '\0') {
+            std::cerr << "Warning: unexpected trailing token '" << src.substr(pos) << "'\n";
+            pos = src.size(); 
+        }
+        return e;
+    }
     bool atEnd(){skipWs(); return pos >=src.size();}
 
 
@@ -75,7 +84,7 @@ private:
     {{ "//", "string-concatenation", "" }},
     {{ "<<", "bitwise-shift-left", "" }, { ">>", "arithmetic-bitwise-shift-right", "" }},
     {{ "+", "sum", "" }, { "-", "difference", "" }},
-    {{ "*", "product", "" }, { "/", "quotient", "/=" }, { "%", "modulo", "" }},
+    
 };
     static constexpr int NOT_LEVEL = 3; 
     static constexpr int ADD_LEVEL = 6; 
@@ -183,7 +192,7 @@ private:
         char c = cur();
         if (lvl == ADD_LEVEL && (c == '-' || c == '+')) {
             ++pos;
-            auto t = operand(lvl + 1);          // -a*b == -(a*b)
+            auto t = parsePower();        
             l = (c == '-') ? makeUnary("negation", t) : t;
         } else {
             l = operand(lvl + 1);
@@ -314,21 +323,45 @@ private:
         return args;
     }
 
-    ExprPtr parseNameOrCall() {
+        ExprPtr parseNameOrCall() {
         size_t st = pos;
         while (pos < src.size() && (isalnum((unsigned char)src[pos]) || src[pos] == '_')) ++pos;
         std::string name = src.substr(st, pos - st);
 
+        ExprPtr node;
         if (cur() == '(') {
             ++pos;
+            auto args = parseArgs();
             auto call = std::make_shared<function_call>();
             call->f_name = name;
-            call->arguments = parseArgs();
-            return call;
+            call->arguments = args;
+            node = call;
+        } else {
+            auto var = std::make_shared<variable_ref>();
+            var->variable_name = name;
+            var->usage = "rvalue";
+            node = var;
         }
-        auto var = std::make_shared<variable_ref>();
-        var->variable_name = name;
-        var->usage = "rvalue";
-        return var;
+
+        
+        while (true) {
+            skipWs();
+            if (pos < src.size() && src[pos] == '%') {
+                ++pos; // съедаем %
+                skipWs();
+                size_t f_st = pos;
+                while (pos < src.size() && (isalnum((unsigned char)src[pos]) || src[pos] == '_')) ++pos;
+                std::string field = src.substr(f_st, pos - f_st);
+
+                auto comp = std::make_shared<component_ref>();
+                comp->object = node;
+                comp->field = field;
+                node = comp;
+            } else {
+                break;
+            }
+        }
+
+        return node;
     }
 };

@@ -366,3 +366,27 @@ struct shift_op : ast_node {
         return j;
     }
 };
+
+struct component_ref : ast_node {
+    ExprPtr object;
+    std::string field;
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("component-reference"));
+        j.add_str("object", object ? object->json() : Json::O());
+        j.add_str("field", Json::S(field));
+        return j;
+    }
+};
+
+struct io_statement : ast_node {
+    std::string io_type;  // "print" или "write"
+    std::string detail;   // остальной текст (например, "*, x")
+    Json json() const override {
+        Json j = Json::O();
+        j.add_str("type", Json::S("io-statement"));
+        j.add_str("io-type", Json::S(io_type));
+        j.add_str("detail", Json::S(detail));
+        return j;
+    }
+};
