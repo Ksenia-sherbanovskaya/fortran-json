@@ -1,13 +1,13 @@
 {
-  "source": "examples/test_io.f90",
-  "lines": 6,
-  "statements": 6,
+  "source": "examples/test_math.f90",
+  "lines": 8,
+  "statements": 8,
   "units": [
     {
       "kind": "program",
       "name": "main",
       "line": 1,
-      "end-line": 6,
+      "end-line": 8,
       "body": {
         "type": "compound-statement",
         "statements": [
@@ -19,8 +19,32 @@
             "declarators": [
               {
                 "type": "declarator",
-                "variable-type": "integer",
-                "variable-name": "x",
+                "variable-type": "real",
+                "variable-name": "a",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              },
+              {
+                "type": "declarator",
+                "variable-type": "real",
+                "variable-name": "b",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              },
+              {
+                "type": "declarator",
+                "variable-type": "real",
+                "variable-name": "c",
+                "reference": false,
+                "constructor-name": "",
+                "constructor-arguments": []
+              },
+              {
+                "type": "declarator",
+                "variable-type": "real",
+                "variable-name": "s",
                 "reference": false,
                 "constructor-name": "",
                 "constructor-arguments": []
@@ -32,25 +56,179 @@
             "assignment-type": "",
             "variable": {
               "type": "variable-reference",
-              "variable-name": "x",
+              "variable-name": "a",
               "variable-type": "",
               "variable-usage": "lvalue"
             },
             "expression": {
-              "type": "literal-constant",
-              "constant-type": "integer",
-              "constant-value": "42"
+              "type": "sum",
+              "result-type": "",
+              "left": {
+                "type": "negation",
+                "result-type": "",
+                "argument": {
+                  "type": "literal-constant",
+                  "constant-type": "real",
+                  "constant-value": "1.0"
+                }
+              },
+              "right": {
+                "type": "literal-constant",
+                "constant-type": "real",
+                "constant-value": "2.0"
+              }
             }
           },
           {
-            "type": "io-statement",
-            "io-type": "print",
-            "detail": "print *, \"Hello\", x"
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "s",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "sum",
+              "result-type": "",
+              "left": {
+                "type": "quotient",
+                "result-type": "",
+                "left": {
+                  "type": "variable-reference",
+                  "variable-name": "a",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                },
+                "right": {
+                  "type": "variable-reference",
+                  "variable-name": "b",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                }
+              },
+              "right": {
+                "type": "variable-reference",
+                "variable-name": "c",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              }
+            }
           },
           {
-            "type": "io-statement",
-            "io-type": "write",
-            "detail": "write(*,*) x + 1"
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "s",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "negation",
+              "result-type": "",
+              "argument": {
+                "type": "product",
+                "result-type": "",
+                "left": {
+                  "type": "variable-reference",
+                  "variable-name": "a",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                },
+                "right": {
+                  "type": "variable-reference",
+                  "variable-name": "b",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                }
+              }
+            }
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "s",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "difference",
+              "result-type": "",
+              "left": {
+                "type": "quotient",
+                "result-type": "",
+                "left": {
+                  "type": "variable-reference",
+                  "variable-name": "a",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                },
+                "right": {
+                  "type": "variable-reference",
+                  "variable-name": "b",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                }
+              },
+              "right": {
+                "type": "power",
+                "result-type": "",
+                "left": {
+                  "type": "variable-reference",
+                  "variable-name": "c",
+                  "variable-type": "",
+                  "variable-usage": "rvalue"
+                },
+                "right": {
+                  "type": "literal-constant",
+                  "constant-type": "integer",
+                  "constant-value": "2"
+                }
+              }
+            }
+          },
+          {
+            "type": "assignment",
+            "assignment-type": "",
+            "variable": {
+              "type": "variable-reference",
+              "variable-name": "s",
+              "variable-type": "",
+              "variable-usage": "lvalue"
+            },
+            "expression": {
+              "type": "product",
+              "result-type": "",
+              "left": {
+                "type": "variable-reference",
+                "variable-name": "a",
+                "variable-type": "",
+                "variable-usage": "rvalue"
+              },
+              "right": {
+                "type": "parentheses",
+                "result-type": "",
+                "argument": {
+                  "type": "sum",
+                  "result-type": "",
+                  "left": {
+                    "type": "variable-reference",
+                    "variable-name": "b",
+                    "variable-type": "",
+                    "variable-usage": "rvalue"
+                  },
+                  "right": {
+                    "type": "variable-reference",
+                    "variable-name": "c",
+                    "variable-type": "",
+                    "variable-usage": "rvalue"
+                  }
+                }
+              }
+            }
           }
         ]
       }

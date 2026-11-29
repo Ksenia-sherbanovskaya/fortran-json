@@ -84,10 +84,11 @@ private:
     {{ "//", "string-concatenation", "" }},
     {{ "<<", "bitwise-shift-left", "" }, { ">>", "arithmetic-bitwise-shift-right", "" }},
     {{ "+", "sum", "" }, { "-", "difference", "" }},
+    {{ "*", "product", "" }, { "/", "quotient", "/=" }},
     
 };
     static constexpr int NOT_LEVEL = 3; 
-    static constexpr int ADD_LEVEL = 6; 
+    static constexpr int ADD_LEVEL = 9; 
 
     //комментарии 
     static std::string stripComment(const std::string& s) {
@@ -192,7 +193,7 @@ private:
         char c = cur();
         if (lvl == ADD_LEVEL && (c == '-' || c == '+')) {
             ++pos;
-            auto t = parsePower();        
+            auto t = operand(lvl + 1);        
             l = (c == '-') ? makeUnary("negation", t) : t;
         } else {
             l = operand(lvl + 1);
@@ -283,6 +284,13 @@ private:
         auto lit = std::make_shared<literal_constant >();
         lit->const_type = isReal ? "real" : "integer";
         lit->value = src.substr(st, pos - st);
+        if (pos < src.size() && src[pos] == '_') {
+            ++pos;
+            while (pos < src.size() && (isalnum((unsigned char)src[pos]) || src[pos] == '_')) {
+                ++pos;
+            }
+        }
+        
         return lit;
     }
 

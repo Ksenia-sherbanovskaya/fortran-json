@@ -1000,12 +1000,19 @@ void Parser::process(norm n, int line, std::string label, bool nested) {
                     return;
                 }
                 if (!rest.empty()) {
-                    singleConstruct("if_single", cond,
-                                    line);
-                    process(
-                        norm{o.substr(off),
-                             rest},
-                        line, "", true);
+                    singleConstruct("if_single", cond, line);
+                    auto cs = std::make_shared<conditional_statement>();
+                    try { 
+                        ExprParser ep(cond); 
+                        cs->condition = ep.parseExpr(); 
+                    } catch (...) {}
+                    auto t = std::make_shared<compound_statement>();
+                    cs->if_true = t;
+                    cs->if_false = std::make_shared<compound_statement>();
+                    emit(cs);
+                    cur->blocks.push_back(t);
+                    process(norm{o.substr(off), rest}, line, "", true);
+                    cur->blocks.pop_back();
                     return;
                 }
             }
