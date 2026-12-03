@@ -115,7 +115,7 @@ norm normalize(const std::string& s) {
         }
         if (c == '\'' || c == '"') {
             q = c;
-n.orig += c;
+            n.orig += c;
             n.low += c;
             prevSpace = false;
             continue;
